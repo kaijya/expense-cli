@@ -12,16 +12,35 @@ A natural language expense tracker powered by OpenAI. Log, manage, and export yo
 
 ## Prerequisites
 
-- Python 3.9 or higher
-- pipx (for installation)
+- pipx
 - OpenAI API key
+
+### Installing pipx
+
+**macOS:**
+```bash
+brew install pipx
+pipx ensurepath
+```
+
+**Linux:**
+```bash
+python3 -m pip install --user pipx
+python3 -m pipx ensurepath
+```
+
+**Windows:**
+```bash
+python -m pip install --user pipx
+python -m pipx ensurepath
+```
 
 ## Installation
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
-   cd PATH
+   git clone https://github.com/kaijya/expense-cli
+   cd expense-cli
    ```
 
 2. **Set up environment variables**
@@ -134,6 +153,12 @@ make clean
 - openai >= 2.1.0
 - python-dotenv >= 1.1.1
 - rich >= 14.1.0
+
+## TODO
+
+- [ ] CSV Import: Read CSV files and log expenses, prompt user for business expense classification when uncertain
+- [ ] External Database Support: Add configuration for connecting to external databases (PostgreSQL, MySQL, etc.)
+- [ ] Receipt OCR: Import photo receipts, extract data using vision AI, and automatically label/log expenses
 
 ## License
 
