@@ -19,45 +19,99 @@ class DbManager(BaseModule):
     def cli_command(self):
         return "manage"
 
-    def run(self):
+    def run(self, query_func=None, title="Database Manager"):
+        page = 0
+        page_size = 20
+
         while True:
             clear_screen()
-            console.print(Panel("[bold cyan]Database Manager[/bold cyan]", border_style="cyan"))
+            console.print(Panel(f"[bold cyan]{title}[/bold cyan]", border_style="cyan"))
 
             session = get_session()
             try:
-                expenses = session.query(Expense).order_by(Expense.date.desc()).all()
+                if query_func:
+                    all_expenses = query_func(session)
+                else:
+                    all_expenses = session.query(Expense).order_by(Expense.date.desc()).all()
 
-                if not expenses:
+                if not all_expenses:
                     console.print("\n[yellow]No expenses found.[/yellow]")
                     return
 
-                self._display_expenses(expenses)
+                start_idx = page * page_size
+                end_idx = start_idx + page_size
+                expenses_page = all_expenses[start_idx:end_idx]
+
+                if not expenses_page and page > 0:
+                    page = 0
+                    continue
+
+                self._display_expenses(expenses_page, page + 1, len(all_expenses))
 
                 console.print("\n[cyan]Options:[/cyan]")
                 console.print("  [green]e <id>[/green] - Edit expense")
                 console.print("  [red]d <id>[/red] - Delete expense")
-                console.print("  [yellow]n[/yellow] - Next page")
+                if end_idx < len(all_expenses):
+                    console.print("  [yellow]n[/yellow] - Next page")
+                if page > 0:
+                    console.print("  [yellow]p[/yellow] - Previous page")
+                console.print("  [cyan]s[/cyan] - Search with natural language")
+                console.print("  [cyan]x[/cyan] - Export current view to CSV")
                 console.print("  [yellow]q[/yellow] - Quit")
 
                 choice = console.input("\n[cyan]Enter choice:[/cyan] ").strip().lower()
 
                 if choice == 'q':
                     break
-                elif choice == 'n':
-                    continue
+                elif choice == 's':
+                    session.close()
+                    from src.services.nl_query import NaturalLanguageQuery
+                    NaturalLanguageQuery().run()
+                    return
+                elif choice == 'x':
+                    from src.core.database import export_to_csv
+                    filename = console.input("\n[cyan]Filename (default: expenses.csv):[/cyan] ").strip()
+                    if not filename:
+                        filename = "expenses.csv"
+                    if not filename.endswith('.csv'):
+                        filename += '.csv'
+
+                    try:
+                        console.print(f"\n[dim]Exporting {len(all_expenses)} expense(s) to {filename}...[/dim]")
+                        expenses_data = [expense.to_dict() for expense in all_expenses]
+                        success = export_to_csv(expenses_data, filename)
+
+                        if success:
+                            console.print(f"\n[green]✓ Exported {len(all_expenses)} expense(s) to {filename}[/green]")
+                        else:
+                            console.print("\n[yellow]No expenses to export.[/yellow]")
+                    except Exception as e:
+                        console.print(f"\n[red]Error:[/red] {e}")
+
+                    console.input("\n[dim]Press Enter to continue...[/dim]")
+                elif choice == 'n' and end_idx < len(all_expenses):
+                    page += 1
+                elif choice == 'p' and page > 0:
+                    page -= 1
                 elif choice.startswith('e '):
                     expense_id = int(choice.split()[1])
                     self._edit_expense(session, expense_id)
+                    page = 0
                 elif choice.startswith('d '):
                     expense_id = int(choice.split()[1])
                     self._delete_expense(session, expense_id)
+                    page = 0
                 else:
                     console.print("[yellow]Invalid option.[/yellow]")
             finally:
                 session.close()
 
-    def _display_expenses(self, expenses):
+    @staticmethod
+    def browse_expenses(query_func=None, title="Browse Expenses"):
+        manager = DbManager()
+        manager.run(query_func=query_func, title=title)
+
+    def _display_expenses(self, expenses, page=1, total_count=None):
         table = Table(box=box.ROUNDED, show_header=True, header_style="bold cyan")
         table.add_column("ID", style="dim", width=6)
         table.add_column("Date", style="cyan")
@@ -68,7 +122,7 @@ class DbManager(BaseModule):
         table.add_column("Vendor", style="magenta")
         table.add_column("Business", style="blue", width=8)
 
-        for expense in expenses[:20]:
+        for expense in expenses:
             table.add_row(
                 str(expense.id),
                 expense.date,
@@ -82,6 +136,9 @@ class DbManager(BaseModule):
 
         console.print()
         console.print(table)
+
+        if total_count:
+            console.print(f"\n[dim]Showing {len(expenses)} of {total_count} expenses (Page {page})[/dim]")
 
     def _edit_expense(self, session, expense_id):
         expense = session.query(Expense).filter(Expense.id == expense_id).first()

@@ -27,7 +27,8 @@ def load_modules():
             attr = getattr(module, attr_name)
             if (isinstance(attr, type) and
                 issubclass(attr, BaseModule) and
-                attr is not BaseModule):
+                attr is not BaseModule and
+                attr.__module__ == module.__name__):
                 modules.append(attr())
 
     return sorted(modules, key=lambda m: (m.priority, m.name))

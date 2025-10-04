@@ -10,13 +10,13 @@ uninstall:
 	pipx uninstall finance
 
 db-init:
-	alembic upgrade head
+	poetry run alembic upgrade head
 
 db-upgrade:
-	alembic upgrade head
+	poetry run alembic upgrade head
 
 db-downgrade:
-	alembic downgrade -1
+	poetry run alembic downgrade -1
 
 setup: install db-init
 	@echo "Setup complete! Run 'finance' to start."

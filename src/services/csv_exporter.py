@@ -1,21 +1,8 @@
-from src.modules.base import BaseModule
-from src.core.database import export_to_csv
+from src.core.database import export_to_csv, get_all_expenses
 from src.core.console import console
 from rich.panel import Panel
 
-class CsvExporter(BaseModule):
-    @property
-    def name(self):
-        return "Export to CSV"
-
-    @property
-    def description(self):
-        return "Export all expenses to a CSV file"
-
-    @property
-    def cli_command(self):
-        return "export"
-
+class CsvExporter:
     def run(self):
         console.print(Panel("[bold cyan]Export to CSV[/bold cyan]", border_style="cyan"))
 
@@ -28,7 +15,8 @@ class CsvExporter(BaseModule):
 
         try:
             console.print(f"\n[dim]Exporting to {filename}...[/dim]")
-            success = export_to_csv(filename)
+            expenses = get_all_expenses()
+            success = export_to_csv(expenses, filename)
 
             if success:
                 console.print(f"\n[green]✓ Expenses exported successfully to {filename}[/green]")
